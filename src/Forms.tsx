@@ -1,0 +1,350 @@
+import { useState } from 'react'
+import { Check, Plus, Trash2, X } from 'lucide-react'
+import {
+  type Entry,
+  type Group,
+  type Person,
+  type Balance,
+  cents,
+  money,
+  dateKey,
+  self,
+  me,
+  equal,
+  categories,
+} from './data'
+import { Avatar } from './ui'
+
+export function GroupForm({ save, group }: { save: (g: Group) => void; group?: Group }) {
+  const [name, setName] = useState(group?.name || ''),
+    [art, setArt] = useState(group?.art || 0)
+  const [members, setMembers] = useState<Person[]>(group?.members || [self])
+  const [draft, setDraft] = useState(''),
+    [error, warn] = useState('')
+  function add() {
+    if (!draft.trim()) return members
+    if (members.some((m) => m.name.toLowerCase() === draft.trim().toLowerCase())) {
+      warn('Use a distinct name for each member.')
+      return
+    }
+    const next = [...members, { name: draft.trim(), id: crypto.randomUUID() }]
+    setMembers(next)
+    setDraft('')
+    warn('')
+    return next
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const next = add()
+        if (!next) return
+        if (next.length === 1) return warn('Add at least one other person.')
+        if (!name.trim()) return warn('Enter a group name.')
+        save({ name: name.trim(), art, members: next, id: group?.id || crypto.randomUUID() })
+      }}
+    >
+      <label>
+        Group name
+        <input
+          required
+          maxLength={35}
+          placeholder="e.g. Summer holiday"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <div>
+        Choose a cover
+        <div className="covers">
+          {['Island', 'House', 'Burger', 'Suitcase'].map((label, i) => (
+            <button
+              type="button"
+              aria-pressed={art === i}
+              key={i}
+              className={'art' + i}
+              onClick={() => setArt(i)}
+            >
+              <img src={'/group' + i + '.webp'} alt={label} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <label>
+        Members
+        <div className="inline">
+          <input
+            placeholder="Enter a name"
+            value={draft}
+            maxLength={24}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                add()
+              }
+            }}
+          />
+          <button type="button" aria-label="Add member" onClick={add} className="btn">
+            <Plus size={20} />
+          </button>
+        </div>
+      </label>
+      <div className="tokens">
+        {members.map((m) => (
+          <span key={m.id}>
+            <Avatar person={m} />
+            {m.name}
+            {m.id !== me && !group?.members.includes(m) && (
+              <button type="button" onClick={() => setMembers(members.filter((p) => p !== m))}>
+                <X size={14} />
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+      {error && <div role="alert">{error}</div>}
+      <button className="btn primary">{group ? 'Save group' : 'Create group'}</button>
+    </form>
+  )
+}
+
+export function ExpenseForm({
+  groups,
+  initial,
+  entry,
+  save,
+  remove,
+}: {
+  groups: Group[]
+  initial?: string
+  entry?: Entry
+  save: (e: Entry) => void
+  remove: () => void
+}) {
+  const [title, setTitle] = useState(entry?.name || ''),
+    [value, setValue] = useState(entry ? (entry.total / 100).toFixed(2) : '')
+  const [group, setGroup] = useState(
+    groups.find((g) => g.id === (entry?.group || initial)) || groups[0],
+  )
+  const [payer, setPayer] = useState(entry?.payer || me)
+  const [date, setDate] = useState(entry?.date || dateKey()),
+    [cat, setCat] = useState(entry?.category || categories[0])
+  const [ids, setIds] = useState(entry ? Object.keys(entry.shares) : group.members.map((p) => p.id))
+  const [custom, setCustom] = useState(
+    entry ? Object.values(entry.shares).some((n) => n !== Object.values(entry.shares)[0]) : false,
+  )
+  const [amounts, setAmounts] = useState<Record<string, string>>(
+    entry
+      ? Object.fromEntries(Object.entries(entry.shares).map(([k, v]) => [k, (v / 100).toFixed(2)]))
+      : {},
+  )
+  const [error, warn] = useState('')
+  const total = cents(value) || 0
+  const shares = custom
+    ? Object.fromEntries(ids.map((id) => [id, cents(amounts[id] || '')]))
+    : equal(total, ids)
+  const left = total - Object.values(shares).reduce((s, n) => s + n, 0)
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!title.trim()) return warn('Enter an expense name.')
+        if (!total) return warn('Enter a positive amount with up to two decimals.')
+        if (!ids.length) return warn('Choose who shared the expense.')
+        if (!Number.isFinite(left) || left !== 0)
+          return warn('Shares must add up to the full amount. Check the decimals.')
+        save({
+          id: entry?.id || crypto.randomUUID(),
+          name: title.trim(),
+          group: group.id,
+          payer,
+          total,
+          date,
+          shares,
+          category: cat,
+        })
+      }}
+    >
+      <label>
+        Description
+        <input
+          placeholder="What was it for?"
+          required
+          maxLength={60}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </label>
+      <div className="form-grid">
+        <label>
+          Amount ($)
+          <input
+            required
+            inputMode="decimal"
+            placeholder="0.00"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <label>
+          Group
+          <select
+            value={group.id}
+            onChange={(e) => {
+              const g = groups.find((g) => g.id === e.target.value)!
+              setGroup(g)
+              setIds(g.members.map((m) => m.id))
+              setPayer(me)
+              setAmounts({})
+              setCustom(false)
+            }}
+          >
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Date
+          <input
+            type="date"
+            max={dateKey()}
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <label>
+          Category
+          <select value={cat} onChange={(e) => setCat(e.target.value)}>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {group.members.length > 1 && (
+        <>
+          <label>
+            Paid by
+            <select value={payer} onChange={(e) => setPayer(e.target.value)}>
+              {group.members.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <div className="row">
+              Split between
+              <div className="toggle">
+                {['Equally', 'Custom'].map((mode, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    aria-pressed={custom === !!i}
+                    onClick={() => setCustom(!!i)}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {group.members.map((p) => {
+              const selected = ids.includes(p.id)
+              return (
+                <div className="list-row" key={p.id}>
+                  <button
+                    type="button"
+                    className="check"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setIds(selected ? ids.filter((id) => id !== p.id) : [...ids, p.id])
+                    }
+                  >
+                    <span>{selected && <Check size={14} />}</span>
+                    <Avatar person={p} />
+                    {p.name}
+                  </button>
+                  {selected &&
+                    (custom ? (
+                      <input
+                        className="share"
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        aria-label={p.name + ' share'}
+                        value={amounts[p.id] || ''}
+                        onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
+                      />
+                    ) : (
+                      <span>{money(shares[p.id])}</span>
+                    ))}
+                </div>
+              )
+            })}
+            {custom && (
+              <small>
+                {Number.isFinite(left) ? money(left) + ' remaining' : 'Use up to two decimals'}
+              </small>
+            )}
+          </div>
+        </>
+      )}
+      {error && <div role="alert">{error}</div>}
+      <div className="inline">
+        {entry && (
+          <button
+            type="button"
+            aria-label="Delete expense"
+            className="btn negative"
+            onClick={remove}
+          >
+            <Trash2 size={18} />
+          </button>
+        )}
+        <button className="btn primary">{entry ? 'Save changes' : 'Add expense'}</button>
+      </div>
+    </form>
+  )
+}
+export function Payment({ item: b, save }: { item: Balance; save: (e: Entry) => void }) {
+  const [amount, change] = useState((Math.abs(b.amount) / 100).toFixed(2))
+  const total = cents(amount)
+  const incoming = b.amount > 0
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        save({
+          id: crypto.randomUUID(),
+          name: incoming ? b.person.name + ' paid you' : 'You paid ' + b.person.name,
+          group: b.group.id,
+          payer: incoming ? b.person.id : me,
+          shares: { [incoming ? me : b.person.id]: total },
+          total,
+          category: 'Payment',
+          payment: true,
+          date: dateKey(),
+        })
+      }}
+    >
+      <div className="inline">
+        <Avatar person={b.person} />
+        {incoming ? b.person.name + ' owes you' : 'You owe ' + b.person.name}{' '}
+        {money(Math.abs(b.amount))} in {b.group.name}
+      </div>
+      <label>
+        Payment amount ($)
+        <input inputMode="decimal" value={amount} onChange={(e) => change(e.target.value)} />
+      </label>
+      <p>Record a full or partial payment made outside Splitly. No money will be transferred.</p>
+      <button disabled={!total || total > Math.abs(b.amount)} className="btn primary">
+        Record payment
+      </button>
+    </form>
+  )
+}
