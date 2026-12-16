@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, ChevronDown } from 'lucide-react'
-import { dateKey, spending, money, type Entry } from './data'
+import { dateKey, spending, money, currencySymbol, type Entry } from './data'
 
-export default function Chart({ entries }: { entries: Entry[] }) {
+export default function Chart({
+  entries,
+  currency = 'USD',
+}: {
+  entries: Entry[]
+  currency?: string
+}) {
+  const sym = currencySymbol(currency)
   const [range, setRange] = useState(7),
     [active, hover] = useState<number | null>(null)
   const days = new Map<string, number>()
@@ -57,7 +64,7 @@ export default function Chart({ entries }: { entries: Entry[] }) {
           </select>
         </label>
       </div>
-      <div className="chartAmount">{money(total)}</div>
+      <div className="chartAmount">{money(total, currency)}</div>
       <div className="caption">
         {!!previous && (
           <strong className={change <= 0 ? 'positive' : 'negative'}>
@@ -70,7 +77,10 @@ export default function Chart({ entries }: { entries: Entry[] }) {
       <div className="plot">
         {[4, 3, 2, 1, 0].map((n) => (
           <div key={n} className="tick" style={{ top: (4 - n) * 25 + '%' }}>
-            <span>${tick * n >= 1000 ? +((tick * n) / 1000).toFixed(1) + 'k' : tick * n}</span>
+            <span>
+              {sym}
+              {tick * n >= 1000 ? +((tick * n) / 1000).toFixed(1) + 'k' : tick * n}
+            </span>
           </div>
         ))}
         <svg viewBox="0 0 420 132" preserveAspectRatio="none" aria-hidden>
@@ -107,13 +117,13 @@ export default function Chart({ entries }: { entries: Entry[] }) {
         >
           {active != null && (
             <span style={{ transform: 'translateX(-' + (current / (range - 1)) * 100 + '%)' }}>
-              {label(current, false)} · {money(data[current])}
+              {label(current, false)} · {money(data[current], currency)}
             </span>
           )}
         </div>
         <input
           aria-label="Daily spending"
-          aria-valuetext={label(current, false) + ' ' + money(data[current])}
+          aria-valuetext={label(current, false) + ' ' + money(data[current], currency)}
           type="range"
           min={0}
           max={range - 1}
