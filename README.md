@@ -1,23 +1,98 @@
+<div align="center">
+
 # Splitly
 
-Splitly tracks personal expenses and shared bills in USD. It uses React, TypeScript, Vite, and Three.js. The 3D balance explorer lets you rotate the ring and check how hypothetical repayments would affect your balance. Browsers without WebGL get a static chart.
+**Personal spending and shared expense tracker — fast, private, and built with an interactive 3D balance ring.**
 
-## Run locally
+### 🌐 Live App: [https://splitly-for-everyone.netlify.app/](https://splitly-for-everyone.netlify.app/)
 
-Use Node 24. Run `npm ci`, then `npm run dev` and visit `http://localhost:3000`. Run `npm run build` to build the static site in `dist`. Serve it over HTTPS or localhost for browser clipboard and UUID support.
+[![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-3D%20Ring-000000?style=flat-square&logo=threedotjs)](https://threejs.org/)
+[![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 
-## Get started
+<br />
 
-Use the sample data, or open profile settings and choose **Clear groups and transactions**. You can also change your display name and monthly budget there. Add a group and its members, then record an expense with equal or custom shares. Choose **Just me** for personal purchases. Group summaries include each person's share and outstanding payments.
+<img src="docs/screenshots/dashboard.png" alt="Splitly Dashboard" width="100%" />
 
-Splitly calculates in integer cents. For equal splits, it distributes leftover cents to the first participants selected. Balances are tracked directly between pairs within a group. Spending includes only your own share. Recording a payment adjusts the balance and does not transfer money. The preview in the balance explorer makes no changes.
+</div>
 
-Data stays in local storage for this browser and site. There are no user accounts, bank connections or automatic sync. Export activity to CSV before clearing storage. CSV exports are reports and cannot restore the app.
+---
 
-## Checks
+## ✨ Features
 
-Run `npm test` for the ledger tests. With the app running, use `npm run test:browser` for the Playwright flow. The browser test uses a separate browser context and needs Chromium. Set `CHROME_PATH` if the executable is outside `/usr/bin/chromium`.
+- **Interactive 3D Balance Ring:** Rotate the Three.js balance ring to inspect what you're owed vs. what you owe, and test hypothetical repayments in **Preview repayments** without changing your records. Browsers without WebGL automatically get a crisp static chart.
+- **Flexible Expense Splitting:**
+  - **Equally** — distributes odd cents fairly to the first participants selected.
+  - **Split rest** — assign a fixed amount to one or more people and automatically split the remaining balance equally among the rest.
+  - **Custom** — enter exact amounts per person.
+  - **Just me** — log personal purchases without affecting group balances.
+- **18+ Global Currencies:** Switch anytime between `USD ($)`, `INR (₹)`, `EUR (€)`, `GBP (£)`, `JPY (¥)`, `CAD`, `AUD`, `CHF`, `SGD`, `AED`, `CNY`, `KRW`, `BRL`, `MXN`, `ZAR`, `SEK`, `NZD`, and `HKD`.
+- **Custom Profile Avatars:** Pick from preset cartoon avatars, generate a **Random cartoon** character, or upload your own photo (auto-cropped and compressed locally).
+- **8 3D Clay Group Covers:** Choose from `Island`, `House`, `Burger`, `Suitcase`, `Coffee`, `Movies`, `Roadtrip`, and `Gifts` when creating or editing groups.
+- **Monthly Budget & Insights:** Track your personal share of spending by day (7 / 14 / 30-day trend) and by category against your monthly budget.
+- **Shareable Group Summaries & CSV Export:** Copy clean per-group breakdowns and remaining payments, or export filtered activity to CSV.
+- **100% Local & Private:** Data stays in `localStorage` for your browser—no accounts, no tracking, no bank connections.
 
-Sample portraits are from Unsplash. The file names under `public/people` correspond to the photo IDs on images.unsplash.com. The group illustrations were generated for this project.
+---
 
-To check the production build, run `npm run build` followed by `node tests/production.mjs`. The test temporarily starts a Vite preview on the loopback interface at port 4173.
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>Groups & 3D Covers</b><br /><br />
+      <img src="docs/screenshots/groups.png" alt="Splitly Groups Page" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>3D Balance Explorer & Repayment Preview</b><br /><br />
+      <img src="docs/screenshots/explorer.png" alt="3D Balance Explorer" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>Split Rest & Custom Shares</b><br /><br />
+      <img src="docs/screenshots/split-rest.png" alt="Split Rest Expense Form" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>Settings: Cartoon/Photo Avatars & Currencies</b><br /><br />
+      <img src="docs/screenshots/settings.png" alt="Settings Modal" width="100%" />
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🚀 Run Locally
+
+Requires **Node.js 24+** (uses native TypeScript stripping for unit tests).
+
+```bash
+git clone https://github.com/dkayush7373/Splitly.git
+cd Splitly
+npm ci
+npm run dev
+```
+
+Visit `http://localhost:3000` (or the local port printed by Vite). Serve over `https://` or `localhost` for clipboard and `crypto.randomUUID()` support.
+
+### Build & Checks
+
+```bash
+npm test          # Run ledger & currency unit tests
+npm run build     # Type-check with tsc and build static bundle into dist/
+```
+
+For the Playwright end-to-end flow (`npm run test:browser`), set `CHROME_PATH` if Chromium is outside `/usr/bin/chromium`. To verify the production bundle locally, run `npm run build` followed by `node tests/production.mjs`.
+
+---
+
+## 🧮 How Splitly Calculates
+
+- All amounts are stored and calculated in **integer minor units** (e.g., cents/paise) to avoid floating-point rounding drift.
+- Balances are tracked directly between pairs within each group.
+- **Spending** counts only your own share of expenses; recording a **payment** adjusts balances without counting as spending.
+
+## 📄 Credits
+
+Sample portraits in `public/people` are from Unsplash (file names correspond to photo IDs on `images.unsplash.com`). Group cover illustrations were generated for this project.
