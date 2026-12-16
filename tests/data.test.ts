@@ -10,6 +10,7 @@ import {
   groupSummary,
   money,
   currencySymbol,
+  splitShares,
 } from '../src/data.ts'
 test('split odd cents without losing money', () => {
   for (const n of [1, 2, 10, 123, 98701, 999999999]) {
@@ -55,4 +56,14 @@ test('formats amounts and symbols across currencies', () => {
   assert.equal(currencySymbol('EUR'), '€')
   assert.match(money(12345, 'INR'), /₹\s?123\.45/)
   assert.match(money(12345, 'EUR'), /€\s?123\.45/)
+})
+test('splits remaining amount equally after fixed shares', () => {
+  const shares = splitShares(10000, ['me', 'Emma', 'Liam', 'Noah'], 'rest', { Emma: '40' })
+  assert.deepEqual(shares, { me: 2000, Emma: 4000, Liam: 2000, Noah: 2000 })
+  const odd = splitShares(10000, ['me', 'Emma', 'Liam', 'Noah'], 'rest', { Emma: '25.00' })
+  assert.deepEqual(odd, { me: 2500, Emma: 2500, Liam: 2500, Noah: 2500 })
+  const remainder = splitShares(10000, ['me', 'Emma', 'Liam'], 'rest', { Emma: '10' })
+  assert.deepEqual(remainder, { me: 4500, Emma: 1000, Liam: 4500 })
+  const uneven = splitShares(1000, ['me', 'Emma', 'Liam', 'Noah'], 'rest', { Emma: '1.00' })
+  assert.deepEqual(uneven, { me: 300, Emma: 100, Liam: 300, Noah: 300 })
 })
