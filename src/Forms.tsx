@@ -7,6 +7,7 @@ import {
   type Balance,
   cents,
   money,
+  currencySymbol,
   dateKey,
   self,
   me,
@@ -113,15 +114,18 @@ export function ExpenseForm({
   groups,
   initial,
   entry,
+  currency = 'USD',
   save,
   remove,
 }: {
   groups: Group[]
   initial?: string
   entry?: Entry
+  currency?: string
   save: (e: Entry) => void
   remove: () => void
 }) {
+  const sym = currencySymbol(currency)
   const [title, setTitle] = useState(entry?.name || ''),
     [value, setValue] = useState(entry ? (entry.total / 100).toFixed(2) : '')
   const [group, setGroup] = useState(
@@ -178,7 +182,7 @@ export function ExpenseForm({
       </label>
       <div className="form-grid">
         <label>
-          Amount ($)
+          Amount ({sym})
           <input
             required
             inputMode="decimal"
@@ -281,14 +285,14 @@ export function ExpenseForm({
                         onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
                       />
                     ) : (
-                      <span>{money(shares[p.id])}</span>
+                      <span>{money(shares[p.id], currency)}</span>
                     ))}
                 </div>
               )
             })}
             {custom && (
               <small>
-                {Number.isFinite(left) ? money(left) + ' remaining' : 'Use up to two decimals'}
+                {Number.isFinite(left) ? money(left, currency) + ' remaining' : 'Use up to two decimals'}
               </small>
             )}
           </div>
@@ -311,7 +315,16 @@ export function ExpenseForm({
     </form>
   )
 }
-export function Payment({ item: b, save }: { item: Balance; save: (e: Entry) => void }) {
+export function Payment({
+  item: b,
+  currency = 'USD',
+  save,
+}: {
+  item: Balance
+  currency?: string
+  save: (e: Entry) => void
+}) {
+  const sym = currencySymbol(currency)
   const [amount, change] = useState((Math.abs(b.amount) / 100).toFixed(2))
   const total = cents(amount)
   const incoming = b.amount > 0
@@ -335,10 +348,10 @@ export function Payment({ item: b, save }: { item: Balance; save: (e: Entry) => 
       <div className="inline">
         <Avatar person={b.person} />
         {incoming ? b.person.name + ' owes you' : 'You owe ' + b.person.name}{' '}
-        {money(Math.abs(b.amount))} in {b.group.name}
+        {money(Math.abs(b.amount), currency)} in {b.group.name}
       </div>
       <label>
-        Payment amount ($)
+        Payment amount ({sym})
         <input inputMode="decimal" value={amount} onChange={(e) => change(e.target.value)} />
       </label>
       <p>Record a full or partial payment made outside Splitly. No money will be transferred.</p>
