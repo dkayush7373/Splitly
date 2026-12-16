@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { balances, cents, seed, equal, impact, spending, groupSummary } from '../src/data.ts'
+import {
+  balances,
+  cents,
+  seed,
+  equal,
+  impact,
+  spending,
+  groupSummary,
+  money,
+  currencySymbol,
+} from '../src/data.ts'
 test('split odd cents without losing money', () => {
   for (const n of [1, 2, 10, 123, 98701, 999999999]) {
     const amounts = Object.values(equal(n, ['a', 'b', 'c', 'd', 'e']))
@@ -38,4 +48,11 @@ test('payments reduce debts and never count as spending', () => {
   const updated = [...entries, payment]
   assert.equal(balances(group, updated)[0].amount, 10430)
   assert.match(groupSummary(group, updated, 'Alex'), /Emma → Alex · \$104.30/)
+})
+test('formats amounts and symbols across currencies', () => {
+  assert.equal(currencySymbol('USD'), '$')
+  assert.equal(currencySymbol('INR'), '₹')
+  assert.equal(currencySymbol('EUR'), '€')
+  assert.match(money(12345, 'INR'), /₹\s?123\.45/)
+  assert.match(money(12345, 'EUR'), /€\s?123\.45/)
 })
