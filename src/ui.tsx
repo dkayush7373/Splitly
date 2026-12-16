@@ -35,7 +35,9 @@ const portraits = [
   '/1534528741775-53994a69daeb',
 ]
 export function Avatar({ person: p }: { person: Person }) {
-  return p.photo != null ? (
+  return p.avatar ? (
+    <img className="avatar" src={p.avatar} alt={p.name} />
+  ) : p.photo != null ? (
     <img className="avatar" src={'/people' + portraits[p.photo] + '.jpg'} alt={p.name} />
   ) : (
     <span className="avatar" title={p.name}>
