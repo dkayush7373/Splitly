@@ -34,7 +34,10 @@ import {
   self,
   blank,
   personal,
+  me,
   money,
+  currencySymbol,
+  currencies,
   formatDate,
   cents,
   dateKey,
@@ -64,6 +67,7 @@ const load = (): Account => {
 }
 const totalOf = (items: Balance[]) => sum(items.map((b) => b.amount))
 function Budget({ data, onEdit }: { data: Account; onEdit: () => void }) {
+  const currency = data.currency || 'USD'
   const month = data.entries.filter((e) => e.date.startsWith(dateKey().slice(0, 7)))
   const total = sum(month.map(spending))
   const categoriesSorted = categories
@@ -78,8 +82,8 @@ function Budget({ data, onEdit }: { data: Account; onEdit: () => void }) {
         </button>
       </div>
       <h1>
-        {money(total)}{' '}
-        <small>spent {data.budget ? 'of ' + money(data.budget) : 'this month'}</small>
+        {money(total, currency)}{' '}
+        <small>spent {data.budget ? 'of ' + money(data.budget, currency) : 'this month'}</small>
       </h1>
       {!!data.budget && (
         <>
@@ -87,7 +91,7 @@ function Budget({ data, onEdit }: { data: Account; onEdit: () => void }) {
             <i style={{ width: Math.min(100, (total / data.budget) * 100) + '%' }} />
           </div>
           <p>
-            {money(Math.abs(data.budget - total))}{' '}
+            {money(Math.abs(data.budget - total), currency)}{' '}
             {total > data.budget ? 'over budget' : 'left to spend'}
           </p>
         </>
@@ -98,15 +102,15 @@ function Budget({ data, onEdit }: { data: Account; onEdit: () => void }) {
           <Category name={c.name} />
           <div>{c.name}</div>
           <small>{total ? Math.round((c.amount / total) * 100) : 0}%</small>
-          {money(c.amount)}
+          {money(c.amount, currency)}
         </div>
       ))}
     </section>
   )
 }
-function download(entries: Entry[], groups: Group[]) {
+function download(entries: Entry[], groups: Group[], currency = 'USD') {
   const fields = [
-    ['Date', 'Name', 'Category', 'Group', 'Payer', 'Total (USD)', 'My spending (USD)'],
+    ['Date', 'Name', 'Category', 'Group', 'Payer', `Total (${currency})`, `My spending (${currency})`],
     ...entries.map((e) => {
       const g = groups.find((g) => g.id === e.group)!
       return [
@@ -167,7 +171,9 @@ function App() {
   const owed = totalOf(debts.filter((b) => b.amount > 0)),
     owe = owed - totalOf(debts),
     net = owed - owe
-  const display = (n: number) => (hidden ? '•••••' : money(n))
+  const currency = data.currency || 'USD'
+  const sym = currencySymbol(currency)
+  const display = (n: number) => (hidden ? '•••••' : money(n, currency))
   const filtered = entries.filter(
     (e) =>
       (!filter || e.group === filter) &&
@@ -244,7 +250,7 @@ function App() {
               {amount === 0 ? 'Net balance' : amount > 0 ? 'You’re owed' : 'You owe'}
             </div>
             <strong className={amount > 0 ? 'positive' : amount < 0 ? 'negative' : ''}>
-              {money(Math.abs(amount))}
+              {money(Math.abs(amount), currency)}
             </strong>
           </button>
         )
@@ -257,12 +263,17 @@ function App() {
     </div>
   )
   const ledger = (
-    <Ledger entries={page === 0 ? entries.slice(0, 5) : filtered} groups={all} open={open} />
+    <Ledger
+      entries={page === 0 ? entries.slice(0, 5) : filtered}
+      groups={all}
+      open={open}
+      currency={currency}
+    />
   )
-  const chart = <Chart entries={entries} />
+  const chart = <Chart entries={entries} currency={currency} />
   const balancePanel = (
     <section className="hero">
-      <Ring owed={owed} owe={owe} hidden={hidden} />
+      <Ring owed={owed} owe={owe} hidden={hidden} currency={currency} />
       <button
         className="expand"
         aria-label="Explore 3D balance"
@@ -396,7 +407,7 @@ function App() {
             {page === 3 ? (
               settings
             ) : page === 2 ? (
-              <button className="btn secondary" onClick={() => download(filtered, all)}>
+              <button className="btn secondary" onClick={() => download(filtered, all, currency)}>
                 <Download size={17} />
                 Export CSV
               </button>
@@ -444,7 +455,7 @@ function App() {
                 <b>{active.members.length} members</b>
                 <Faces group={active} />
                 <div className="status">Net balance</div>
-                <strong>{money(totalOf(visible))}</strong>
+                <strong>{money(totalOf(visible), currency)}</strong>
                 <button className="btn summaryBtn" onClick={() => show('Group summary')}>
                   Group summary <ArrowUpRight size={16} />
                 </button>
@@ -456,7 +467,7 @@ function App() {
                     Settle up <ArrowRight size={16} />
                   </button>
                 </div>
-                <BalanceList items={visible} onSelect={settle} />
+                <BalanceList items={visible} onSelect={settle} currency={currency} />
               </section>
             </div>
             <div className="section-head">
@@ -507,6 +518,7 @@ function App() {
               groups={all}
               initial={selected}
               entry={record}
+              currency={currency}
               save={save}
               remove={() => show('Delete transaction?')}
             />
@@ -523,21 +535,25 @@ function App() {
               }}
             />
           )}
-          {modal === 'Balance explorer' && <Explorer items={visible} settle={settle} />}
+          {modal === 'Balance explorer' && (
+            <Explorer items={visible} settle={settle} currency={currency} />
+          )}
           {modal === 'Group summary' && active && (
-            <GroupSummary group={active} entries={entries} name={data.name} />
+            <GroupSummary group={active} entries={entries} name={data.name} currency={currency} />
           )}
           {['Balances', 'Settle up'].includes(modal) && (
             <>
               <p>Select a person to record a payment.</p>
-              <BalanceList items={visible} onSelect={settle} />
+              <BalanceList items={visible} onSelect={settle} currency={currency} />
             </>
           )}
-          {modal === 'Record payment' && payment && <Payment item={payment} save={save} />}
+          {modal === 'Record payment' && payment && (
+            <Payment item={payment} currency={currency} save={save} />
+          )}
           {modal === 'Payment details' && record && (
             <>
               <p>
-                {record.name} {money(record.total)} · {formatDate(record.date, true)}
+                {record.name} {money(record.total, currency)} · {formatDate(record.date, true)}
               </p>
               <button className="btn negative" onClick={() => show('Delete transaction?')}>
                 <Trash2 size={16} />
@@ -548,7 +564,7 @@ function App() {
           {modal === 'Delete transaction?' && record && (
             <>
               <p>
-                Remove {record.name} ({money(record.total)}) and update balances?
+                Remove {record.name} ({money(record.total, currency)}) and update balances?
               </p>
               <button
                 className="btn danger"
@@ -575,7 +591,7 @@ function App() {
                       {all.find((g) => g.id === e.group)?.name} · {formatDate(e.date)}
                     </small>
                   </div>
-                  {money(e.total)}
+                  {money(e.total, currency)}
                 </button>
               ))}
               {!entries.length && <p>You're all caught up.</p>}
@@ -590,6 +606,7 @@ function App() {
                   {
                     name: String(f.get('name')).trim() || data.name,
                     budget: cents(String(f.get('budget'))),
+                    currency: String(f.get('currency') || currency),
                   },
                   'Settings saved',
                 )
@@ -600,7 +617,17 @@ function App() {
                 <input name="name" maxLength={20} defaultValue={data.name} required />
               </label>
               <label>
-                Monthly budget ($)
+                Currency
+                <select name="currency" defaultValue={currency}>
+                  {currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} ({currencySymbol(c.code)}) — {c.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Monthly budget ({sym})
                 <input
                   name="budget"
                   type="number"
@@ -611,7 +638,7 @@ function App() {
                   placeholder="No budget set"
                 />
               </label>
-              <p>Amounts are in USD. Your data is stored only in this browser.</p>
+              <p>Amounts are in {currency}. Your data is stored only in this browser.</p>
               <button className="btn primary">Save settings</button>
               <button type="button" className="btn" onClick={() => show('Restore demo?')}>
                 Restore sample data
@@ -637,8 +664,14 @@ function App() {
                 onClick={() => {
                   commit(
                     modal === 'Restore demo?'
-                      ? seed()
-                      : { ...blank, name: data.name, budget: data.budget },
+                      ? { ...seed(), currency: data.currency, avatar: data.avatar }
+                      : {
+                          ...blank,
+                          name: data.name,
+                          budget: data.budget,
+                          currency: data.currency,
+                          avatar: data.avatar,
+                        },
                     'Data updated',
                   )
                   go(0)
