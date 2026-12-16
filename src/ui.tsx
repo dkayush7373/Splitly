@@ -68,10 +68,12 @@ export function Ledger({
   entries,
   groups,
   open,
+  currency = 'USD',
 }: {
   entries: Entry[]
   groups: Group[]
   open: (e: Entry) => void
+  currency?: string
 }) {
   return (
     <div className="ledger panel">
@@ -92,21 +94,21 @@ export function Ledger({
               <div className="paid">
                 <Avatar person={payer} />
                 <span>
-                  {payer.name} paid {money(e.total)}
+                  {payer.name} paid {money(e.total, currency)}
                 </span>
               </div>
               <span className="date">{formatDate(e.date)}</span>
               <div className="amount">
                 {part === 0 ? (
                   <>
-                    {money(e.shares[me] || 0)}
+                    {money(e.shares[me] || 0, currency)}
                     <small>{e.shares[me] ? 'Your share' : 'No share'}</small>
                   </>
                 ) : (
                   <>
                     <b className={part > 0 ? 'positive' : 'negative'}>
                       {part > 0 ? '+' : '−'}
-                      {money(Math.abs(part))}
+                      {money(Math.abs(part), currency)}
                     </b>
                     <small>
                       {e.payment
@@ -131,9 +133,11 @@ export function Ledger({
 export function BalanceList({
   items,
   onSelect,
+  currency = 'USD',
 }: {
   items: Balance[]
   onSelect: (b: Balance) => void
+  currency?: string
 }) {
   return (
     <div>
@@ -147,7 +151,9 @@ export function BalanceList({
               {b.amount > 0 ? b.person.name + ' owes you' : 'You owe ' + b.person.name}
               <small>{b.group.name}</small>
             </div>
-            <b className={b.amount > 0 ? 'positive' : 'negative'}>{money(Math.abs(b.amount))}</b>
+            <b className={b.amount > 0 ? 'positive' : 'negative'}>
+              {money(Math.abs(b.amount), currency)}
+            </b>
             <ChevronRight size={17} />
           </button>
         ))
