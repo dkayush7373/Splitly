@@ -17,10 +17,18 @@ import {
 } from './data'
 import { Avatar } from './ui'
 
-export function GroupForm({ save, group }: { save: (g: Group) => void; group?: Group }) {
+export function GroupForm({
+  save,
+  group,
+  avatar,
+}: {
+  save: (g: Group) => void
+  group?: Group
+  avatar?: string
+}) {
   const [name, setName] = useState(group?.name || ''),
     [art, setArt] = useState(group?.art || 0)
-  const [members, setMembers] = useState<Person[]>(group?.members || [self])
+  const [members, setMembers] = useState<Person[]>(group?.members || [{ ...self, avatar }])
   const [draft, setDraft] = useState(''),
     [error, warn] = useState('')
   function add() {
