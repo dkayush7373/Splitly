@@ -24,6 +24,8 @@ import {
   Check,
   Settings2,
   Trash2,
+  Dices,
+  Upload,
 } from 'lucide-react'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/manrope/index.css'
@@ -53,6 +55,7 @@ import Chart from './Chart'
 import { Explorer, GroupSummary } from './Explorer'
 import { Avatar, Faces, Category, Ledger, BalanceList, Modal } from './ui'
 import { GroupForm, ExpenseForm, Payment } from './Forms'
+import { cartoonPresets, randomCartoonAvatar, resizeAvatarFile } from './avatars'
 
 const key = 'splitly-1'
 const pages = ['Dashboard', 'Groups', 'Activity', 'Insights']
@@ -149,7 +152,9 @@ function App() {
     [payment, pay] = useState<Balance>()
   const [search, query] = useState(''),
     [filter, choose] = useState(''),
-    [storageError, setError] = useState(false)
+    [storageError, setError] = useState(false),
+    [avatarDraft, setAvatarDraft] = useState<string | undefined>(undefined),
+    [avatarError, setAvatarError] = useState('')
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(data))
@@ -162,8 +167,12 @@ function App() {
     const id = setTimeout(() => notify(''), 2600)
     return () => clearTimeout(id)
   }, [message])
-  const { groups } = data,
-    all = [...groups, personal]
+  const owner = { ...self, name: data.name, avatar: data.avatar }
+  const groups = data.groups.map((g) => ({
+      ...g,
+      members: g.members.map((m) => (m.id === me ? { ...m, avatar: data.avatar } : m)),
+    })),
+    all = [...groups, { ...personal, members: [owner] }]
   const entries = [...data.entries].sort((a, b) => b.date.localeCompare(a.date))
   const active = groups.find((g) => g.id === selected)
   const debts = groups.flatMap((g) => balances(g, entries)).filter((b) => b.amount)
@@ -231,8 +240,13 @@ function App() {
       Add expense
     </button>
   )
+  const openSettings = () => {
+    setAvatarDraft(data.avatar)
+    setAvatarError('')
+    show('Settings')
+  }
   const settings = (
-    <button className="btn secondary" onClick={() => show('Settings')}>
+    <button className="btn secondary" onClick={openSettings}>
       <Settings2 size={18} />
       Settings
     </button>
@@ -369,9 +383,9 @@ function App() {
             <button
               className="owner"
               aria-label="Profile and settings"
-              onClick={() => show('Settings')}
+              onClick={openSettings}
             >
-              <Avatar person={self} />
+              <Avatar person={owner} />
               <ChevronDown size={16} />
             </button>
           </div>
@@ -506,7 +520,7 @@ function App() {
         )}
         {page === 3 && (
           <div className="overview insights">
-            <Budget data={data} onEdit={() => show('Settings')} />
+            <Budget data={data} onEdit={openSettings} />
             {chart}
           </div>
         )}
@@ -607,11 +621,79 @@ function App() {
                     name: String(f.get('name')).trim() || data.name,
                     budget: cents(String(f.get('budget'))),
                     currency: String(f.get('currency') || currency),
+                    avatar: avatarDraft,
                   },
                   'Settings saved',
                 )
               }}
             >
+              <div className="avatar-picker">
+                <div className="avatar-preview">
+                  <Avatar person={{ ...self, name: data.name, avatar: avatarDraft }} />
+                  <div className="avatar-actions">
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => {
+                        setAvatarDraft(randomCartoonAvatar())
+                        setAvatarError('')
+                      }}
+                    >
+                      <Dices size={16} />
+                      Random cartoon
+                    </button>
+                    <label className="btn secondary upload-btn">
+                      <Upload size={16} />
+                      Upload image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                          try {
+                            setAvatarDraft(await resizeAvatarFile(file))
+                            setAvatarError('')
+                          } catch {
+                            setAvatarError('Could not load that image. Try another file.')
+                          }
+                        }}
+                      />
+                    </label>
+                    {avatarDraft && (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                          setAvatarDraft(undefined)
+                          setAvatarError('')
+                        }}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="avatar-presets" role="group" aria-label="Cartoon avatars">
+                  {cartoonPresets.map((uri, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={'Cartoon avatar ' + (i + 1)}
+                      aria-pressed={avatarDraft === uri}
+                      onClick={() => {
+                        setAvatarDraft(uri)
+                        setAvatarError('')
+                      }}
+                    >
+                      <img src={uri} alt="" />
+                    </button>
+                  ))}
+                </div>
+                {avatarError && <div role="alert">{avatarError}</div>}
+              </div>
               <label>
                 First name
                 <input name="name" maxLength={20} defaultValue={data.name} required />
