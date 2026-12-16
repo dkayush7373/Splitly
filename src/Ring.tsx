@@ -93,16 +93,20 @@ export default function Ring({
   owe,
   large = false,
   hidden = false,
+  currency = 'USD',
 }: {
   owed: number
   owe: number
   large?: boolean
   hidden?: boolean
+  currency?: string
 }) {
   const host = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState('')
   const [fallback, setFallback] = useState(false)
-  const update = useRef<((owed: number, owe: number, hidden: boolean) => void) | null>(null)
+  const update = useRef<
+    ((owed: number, owe: number, hidden: boolean, currency: string) => void) | null
+  >(null)
   useEffect(() => {
     const el = host.current!
     let renderer: THREE.WebGLRenderer
@@ -121,7 +125,7 @@ export default function Ring({
     const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 100)
     camera.position.z = 6
     const parts: THREE.Mesh[] = []
-    update.current = (owed, owe, hidden) => {
+    update.current = (owed, owe, hidden, currency) => {
       setTip('')
       for (const piece of parts) {
         model.remove(piece)
@@ -139,7 +143,8 @@ export default function Ring({
         const start = 0.49 - whiteSpan / 2 + (cream ? 0 : whiteSpan) + gap / 2
         const piece = new THREE.Mesh(arc(start, span), finish(cream, span))
         piece.userData.tip = total
-          ? (cream ? 'You owe' : 'You’re owed') + (hidden ? '' : ' · ' + money(cream ? owe : owed))
+          ? (cream ? 'You owe' : 'You’re owed') +
+            (hidden ? '' : ' · ' + money(cream ? owe : owed, currency))
           : 'All settled'
         if (cream && gap) piece.position.set(0.083, 0.046, 0.072)
         model.add(piece)
@@ -257,8 +262,8 @@ export default function Ring({
     }
   }, [large])
   useEffect(() => {
-    update.current?.(owed, owe, hidden)
-  }, [owed, owe, hidden, large])
+    update.current?.(owed, owe, hidden, currency)
+  }, [owed, owe, hidden, large, currency])
   return (
     <div
       className="ring"
