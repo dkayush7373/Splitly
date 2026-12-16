@@ -1748,3 +1748,13 @@ form .list-row {
   height: 100%;
   display: block;
 }
+.share-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.share-auto {
+  color: var(--muted, #697080);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
