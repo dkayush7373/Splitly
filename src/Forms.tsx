@@ -59,17 +59,19 @@ export function GroupForm({ save, group }: { save: (g: Group) => void; group?: G
       <div>
         Choose a cover
         <div className="covers">
-          {['Island', 'House', 'Burger', 'Suitcase'].map((label, i) => (
-            <button
-              type="button"
-              aria-pressed={art === i}
-              key={i}
-              className={'art' + i}
-              onClick={() => setArt(i)}
-            >
-              <img src={'/group' + i + '.webp'} alt={label} />
-            </button>
-          ))}
+          {['Island', 'House', 'Burger', 'Suitcase', 'Coffee', 'Movies', 'Roadtrip', 'Gifts'].map(
+            (label, i) => (
+              <button
+                type="button"
+                aria-pressed={art === i}
+                key={i}
+                className={'art' + i}
+                onClick={() => setArt(i)}
+              >
+                <img src={'/group' + i + '.webp'} alt={label} />
+              </button>
+            ),
+          )}
         </div>
       </div>
       <label>
