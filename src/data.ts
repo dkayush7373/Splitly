@@ -99,6 +99,26 @@ export function equal(total: number, ids: string[]) {
     ids.map((id, i) => [id, Math.floor(total / ids.length) + (i < total % ids.length ? 1 : 0)]),
   )
 }
+export type SplitMode = 'equal' | 'rest' | 'custom'
+export function splitShares(
+  total: number,
+  ids: string[],
+  mode: SplitMode,
+  amounts: Record<string, string>,
+): Record<string, number> {
+  if (mode === 'equal') return equal(total, ids)
+  if (mode === 'custom') return Object.fromEntries(ids.map((id) => [id, cents(amounts[id] || '')]))
+  const fixedIds = ids.filter((id) => (amounts[id] || '').trim() !== '')
+  const restIds = ids.filter((id) => (amounts[id] || '').trim() === '')
+  const fixed = Object.fromEntries(fixedIds.map((id) => [id, cents(amounts[id].trim())]))
+  const fixedSum = Object.values(fixed).reduce((s, n) => s + n, 0)
+  const remaining = total - fixedSum
+  const rest =
+    restIds.length && Number.isFinite(remaining) && remaining >= 0
+      ? equal(remaining, restIds)
+      : Object.fromEntries(restIds.map((id) => [id, 0]))
+  return Object.fromEntries(ids.map((id) => [id, id in fixed ? fixed[id] : rest[id]]))
+}
 export function impact(e: Entry) {
   return (e.payer === me ? e.total : 0) - (e.shares[me] || 0)
 }
