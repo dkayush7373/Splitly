@@ -589,6 +589,18 @@ main {
 .art3 {
   background: linear-gradient(116deg, #e2ebff, #b5d5ff);
 }
+.art4 {
+  background: linear-gradient(116deg, #e3f7ea, #bfead0);
+}
+.art5 {
+  background: linear-gradient(116deg, #ffe8f0, #ffc9dc);
+}
+.art6 {
+  background: linear-gradient(116deg, #fff7d6, #ffe69c);
+}
+.art7 {
+  background: linear-gradient(116deg, #e8edff, #c7d3ff);
+}
 .group > img {
   position: absolute;
   height: 91%;
