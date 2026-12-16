@@ -5,13 +5,14 @@ import {
   type Group,
   type Person,
   type Balance,
+  type SplitMode,
   cents,
   money,
   currencySymbol,
   dateKey,
   self,
   me,
-  equal,
+  splitShares,
   categories,
 } from './data'
 import { Avatar } from './ui'
@@ -135,8 +136,10 @@ export function ExpenseForm({
   const [date, setDate] = useState(entry?.date || dateKey()),
     [cat, setCat] = useState(entry?.category || categories[0])
   const [ids, setIds] = useState(entry ? Object.keys(entry.shares) : group.members.map((p) => p.id))
-  const [custom, setCustom] = useState(
-    entry ? Object.values(entry.shares).some((n) => n !== Object.values(entry.shares)[0]) : false,
+  const [mode, setMode] = useState<SplitMode>(
+    entry && Object.values(entry.shares).some((n) => n !== Object.values(entry.shares)[0])
+      ? 'custom'
+      : 'equal',
   )
   const [amounts, setAmounts] = useState<Record<string, string>>(
     entry
@@ -145,9 +148,7 @@ export function ExpenseForm({
   )
   const [error, warn] = useState('')
   const total = cents(value) || 0
-  const shares = custom
-    ? Object.fromEntries(ids.map((id) => [id, cents(amounts[id] || '')]))
-    : equal(total, ids)
+  const shares = splitShares(total, ids, mode, amounts)
   const left = total - Object.values(shares).reduce((s, n) => s + n, 0)
   return (
     <form
@@ -201,7 +202,7 @@ export function ExpenseForm({
               setIds(g.members.map((m) => m.id))
               setPayer(me)
               setAmounts({})
-              setCustom(false)
+              setMode('equal')
             }}
           >
             {groups.map((g) => (
@@ -246,20 +247,30 @@ export function ExpenseForm({
             <div className="row">
               Split between
               <div className="toggle">
-                {['Equally', 'Custom'].map((mode, i) => (
+                {(
+                  [
+                    ['equal', 'Equally'],
+                    ['rest', 'Split rest'],
+                    ['custom', 'Custom'],
+                  ] as const
+                ).map(([m, label]) => (
                   <button
                     type="button"
-                    key={i}
-                    aria-pressed={custom === !!i}
-                    onClick={() => setCustom(!!i)}
+                    key={m}
+                    aria-pressed={mode === m}
+                    onClick={() => {
+                      if (m === 'rest' && mode === 'custom') setAmounts({})
+                      setMode(m)
+                    }}
                   >
-                    {mode}
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
             {group.members.map((p) => {
               const selected = ids.includes(p.id)
+              const fixed = (amounts[p.id] || '').trim() !== ''
               return (
                 <div className="list-row" key={p.id}>
                   <button
@@ -275,24 +286,37 @@ export function ExpenseForm({
                     {p.name}
                   </button>
                   {selected &&
-                    (custom ? (
-                      <input
-                        className="share"
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        aria-label={p.name + ' share'}
-                        value={amounts[p.id] || ''}
-                        onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
-                      />
-                    ) : (
+                    (mode === 'equal' ? (
                       <span>{money(shares[p.id], currency)}</span>
+                    ) : (
+                      <div className="share-wrap">
+                        {mode === 'rest' && !fixed && (
+                          <small className="share-auto">{money(shares[p.id], currency)}</small>
+                        )}
+                        <input
+                          className="share"
+                          inputMode="decimal"
+                          placeholder={mode === 'rest' ? 'Auto' : '0.00'}
+                          aria-label={p.name + ' share'}
+                          value={amounts[p.id] || ''}
+                          onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
+                        />
+                      </div>
                     ))}
                 </div>
               )
             })}
-            {custom && (
+            {mode !== 'equal' && (
               <small>
-                {Number.isFinite(left) ? money(left, currency) + ' remaining' : 'Use up to two decimals'}
+                {!Number.isFinite(left)
+                  ? 'Use up to two decimals'
+                  : left === 0
+                    ? mode === 'rest'
+                      ? 'Leave others blank to split the rest equally'
+                      : money(0, currency) + ' remaining'
+                    : left < 0
+                      ? money(Math.abs(left), currency) + ' over total'
+                      : money(left, currency) + ' remaining'}
               </small>
             )}
           </div>
