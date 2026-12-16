@@ -540,6 +540,7 @@ function App() {
           {(modal === 'New group' || modal === 'Edit group') && (
             <GroupForm
               group={active}
+              avatar={data.avatar}
               save={(g) => {
                 commit(
                   { groups: active ? groups.map((v) => (v.id === g.id ? g : v)) : [g, ...groups] },
