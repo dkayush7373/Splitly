@@ -10,6 +10,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-3D%20Ring-000000?style=flat-square&logo=threedotjs)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Python](https://img.shields.io/badge/Python-3.x-3776ab?style=flat-square&logo=python&logoColor=white)](scripts/)
+[![GitHub Stars](https://img.shields.io/github/stars/dkayush7373/Splitly?style=flat-square&color=f59e0b)](https://github.com/dkayush7373/Splitly/stargazers)
+[![Last Commit](https://img.shields.io/github/last-commit/dkayush7373/Splitly?style=flat-square&color=10b981)](https://github.com/dkayush7373/Splitly/commits/main)
+[![License](https://img.shields.io/github/license/dkayush7373/Splitly?style=flat-square&color=6366f1)](LICENSE)
 
 <br />
 
