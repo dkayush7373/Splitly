@@ -1,4 +1,4 @@
-export type Person = { id: string; name: string; photo?: number }
+export type Person = { id: string; name: string; photo?: number; avatar?: string }
 export type Group = { id: string; name: string; art: number; members: Person[] }
 export type Entry = {
   id: string
@@ -17,7 +17,29 @@ export type Account = {
   entries: Entry[]
   budget: number
   read: string
+  currency?: string
+  avatar?: string
 }
+export const currencies = [
+  { code: 'USD', label: 'US Dollar', locale: 'en-US' },
+  { code: 'INR', label: 'Indian Rupee', locale: 'en-IN' },
+  { code: 'EUR', label: 'Euro', locale: 'en-IE' },
+  { code: 'GBP', label: 'British Pound', locale: 'en-GB' },
+  { code: 'JPY', label: 'Japanese Yen', locale: 'ja-JP' },
+  { code: 'CAD', label: 'Canadian Dollar', locale: 'en-CA' },
+  { code: 'AUD', label: 'Australian Dollar', locale: 'en-AU' },
+  { code: 'CHF', label: 'Swiss Franc', locale: 'de-CH' },
+  { code: 'SGD', label: 'Singapore Dollar', locale: 'en-SG' },
+  { code: 'AED', label: 'UAE Dirham', locale: 'en-AE' },
+  { code: 'CNY', label: 'Chinese Yuan', locale: 'zh-CN' },
+  { code: 'KRW', label: 'South Korean Won', locale: 'ko-KR' },
+  { code: 'BRL', label: 'Brazilian Real', locale: 'pt-BR' },
+  { code: 'MXN', label: 'Mexican Peso', locale: 'es-MX' },
+  { code: 'ZAR', label: 'South African Rand', locale: 'en-ZA' },
+  { code: 'SEK', label: 'Swedish Krona', locale: 'sv-SE' },
+  { code: 'NZD', label: 'New Zealand Dollar', locale: 'en-NZ' },
+  { code: 'HKD', label: 'Hong Kong Dollar', locale: 'en-HK' },
+] as const
 export const categories = [
   'Food & drinks',
   'Transport',
@@ -29,7 +51,14 @@ export const categories = [
 ]
 export const me = 'me'
 export const self: Person = { id: me, name: 'You', photo: 4 }
-export const blank: Account = { name: 'Alex', groups: [], entries: [], budget: 0, read: '' }
+export const blank: Account = {
+  name: 'Alex',
+  groups: [],
+  entries: [],
+  budget: 0,
+  read: '',
+  currency: 'USD',
+}
 export const personal: Group = { id: 'personal', name: 'Just me', art: 1, members: [self] }
 
 export function dateKey(offset = 0) {
@@ -50,8 +79,17 @@ export function formatDate(date: string, full = false) {
     year: full || date.slice(0, 4) !== dateKey().slice(0, 4) ? 'numeric' : undefined,
   })
 }
-export function money(cents: number) {
-  return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+export function currencySymbol(currency = 'USD') {
+  const cur = currencies.find((c) => c.code === currency) || currencies[0]
+  return (
+    new Intl.NumberFormat(cur.locale, { style: 'currency', currency: cur.code })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency')?.value || cur.code
+  )
+}
+export function money(cents: number, currency = 'USD') {
+  const cur = currencies.find((c) => c.code === currency) || currencies[0]
+  return (cents / 100).toLocaleString(cur.locale, { style: 'currency', currency: cur.code })
 }
 export function cents(input: string) {
   return /^\d{0,7}(\.\d{0,2})?$/.test(input) ? Math.round(Number(input) * 100) : NaN
@@ -134,13 +172,14 @@ export function seed(): Account {
 }
 
 // Pairwise amounts keep a repayment tied to the person who covered the expense.
-export function groupSummary(group: Group, entries: Entry[], user: string) {
+export function groupSummary(group: Group, entries: Entry[], user: string, currency = 'USD') {
   const rows = entries.filter((e) => e.group === group.id)
   const expenses = rows.filter((e) => !e.payment)
   const persons = group.members.map((p) => (p.id === me ? { ...p, name: user } : p))
   const total = expenses.reduce((s, e) => s + e.total, 0)
   const shares = persons.map(
-    (p) => p.name + ' · ' + money(expenses.reduce((s, e) => s + (e.shares[p.id] || 0), 0)),
+    (p) =>
+      p.name + ' · ' + money(expenses.reduce((s, e) => s + (e.shares[p.id] || 0), 0), currency),
   )
   const due: string[] = []
   for (const [i, a] of persons.entries()) {
@@ -148,11 +187,11 @@ export function groupSummary(group: Group, entries: Entry[], user: string) {
       const amount = pairBalance(a.id, b.id, rows)
       if (!amount) continue
       const [from, to] = amount > 0 ? [b, a] : [a, b]
-      due.push(from.name + ' → ' + to.name + ' · ' + money(Math.abs(amount)))
+      due.push(from.name + ' → ' + to.name + ' · ' + money(Math.abs(amount), currency))
     }
   }
   return [
-    group.name + ' · ' + money(total) + ' total',
+    group.name + ' · ' + money(total, currency) + ' total',
     '',
     'Individual shares',
     ...shares,
