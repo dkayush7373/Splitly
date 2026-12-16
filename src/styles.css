@@ -1694,3 +1694,57 @@ form .list-row {
     font-size: min(16px, calc(39cqw / var(--digits, 8)));
   }
 }
+.avatar-picker {
+  display: grid;
+  gap: 12px;
+}
+.avatar-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.avatar-preview .avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.avatar-actions .btn,
+.upload-btn {
+  padding: 0 12px;
+  height: 36px;
+  font-size: 13px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.avatar-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.avatar-presets button {
+  padding: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+.avatar-presets button[aria-pressed='true'] {
+  border-color: #ff5d1e;
+}
+.avatar-presets img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
